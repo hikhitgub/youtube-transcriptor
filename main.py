@@ -27,11 +27,13 @@ def transcribir_api(datos: PeticionVideo):
     # 1. Crear carpeta temporal y descargar el audio en MP3
     Path("audio_temp").mkdir(exist_ok=True)
     
+    # Configuración corregida para intentar evitar el bloqueo de YouTube
     ydl_opts = {
         "format": "bestaudio/best",
         "outtmpl": "audio_temp/%(title)s.%(ext)s",
         "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}],
-        "quiet": True
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "quiet": False
     }
     
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -46,6 +48,13 @@ def transcribir_api(datos: PeticionVideo):
     
     # Unir todos los fragmentos de texto en un solo texto largo
     texto_completo = " ".join([s.text.strip() for s in segmentos])
+
+    # 4. Limpieza: Eliminar el archivo de audio para no llenar el disco del servidor
+    if os.path.exists(archivo_mp3):
+        os.remove(archivo_mp3)
+
+    # 5. Responderle a la página web con la transcripción
+    return {"transcripcion": texto_completo}
 
     # 4. Limpieza: Eliminar el archivo de audio para no llenar el disco del servidor
     if os.path.exists(archivo_mp3):
